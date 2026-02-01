@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Od Lagna</title>
+  <link rel="stylesheet" href="popup.css" />
+  <script src="web3.min.js"></script>
+  <script src="blockchain-service.js"></script>
+  <script src="types.js"></script>
+  <script src="database.js"></script>
+  <script src="migration.js"></script>
+  <script src="ipfs-service.js"></script>
+  <script src="screenshot-service.js"></script>
+  <script src="state-manager.js"></script>
+  <script src="analytics.js"></script>
+  <script src="seed-manager.js"></script>
+  <script src="keyboard-shortcuts.js"></script>
+  <script src="theme-manager.js"></script>
+  <script src="ai-service.js"></script>
+  <script src="embedding-service.js"></script>
+  <script src="vector-search-service.js"></script>
+  <script src="chat-service.js"></script>
+  <script src="recommendation-engine.js"></script>
+  <script src="settings-panel.js"></script>
+  <script src="context-menu.js"></script>
+  <script src="offline-sync-service.js"></script>
+  <script src="export-backup-service.js"></script>
+</head>
+<body>
+  <div class="popup-card">
+    <!-- Header with stats -->
+    <div class="header">
+      <div class="header-title">
+        <span class="logo">👾</span>
+        <h2>Od Lagna</h2>
+      </div>
+      <div class="stats-bar">
+        <div class="stat-item">
+          <span class="stat-value" id="total-seeds">0</span>
+          <span class="stat-label">Seeds</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="today-seeds">0</span>
+          <span class="stat-label">Today</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="blockchain-seeds">0</span>
+          <span class="stat-label">On-Chain</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="tab-navigation">
+      <button class="tab-btn active" data-tab="seeds">
+        <span>🌱</span> Seeds
+      </button>
+      <button class="tab-btn" data-tab="chat">
+        <span>💬</span> Chat
+      </button>
+      <button class="tab-btn" data-tab="discover">
+        <span>✨</span> Discover
+      </button>
+    </div>
+
+    <!-- Seeds Tab -->
+    <div id="seeds-tab" class="tab-content active">
+      <!-- Search and filters -->
+      <div class="search-container">
+        <div style="display:flex;gap:0.5rem;align-items:center;">
+          <input type="text" id="seed-search" placeholder="🔍 Search your memory..." style="flex:1;" />
+          <button id="advanced-filters-btn" class="action-btn" title="Advanced filters" style="padding:0.5rem 0.75rem;">
+            <span>🎛️</span>
+          </button>
+        </div>
+        <div class="filter-chips">
+          <button class="filter-chip active" data-filter="all">All</button>
+          <button class="filter-chip" data-filter="today">Today</button>
+          <button class="filter-chip" data-filter="week">This Week</button>
+          <button class="filter-chip" data-filter="blockchain">On-Chain</button>
+        </div>
+      </div>
+
+      <!-- Advanced Filters Panel -->
+      <div id="advanced-filters-panel" class="advanced-filters-panel" style="display:none;">
+        <div class="advanced-filters-header">
+          <h4>🎛️ Advanced Filters</h4>
+          <button id="close-filters-btn" class="close-btn">✕</button>
+        </div>
+        <div class="advanced-filters-content">
+          <div class="filter-group">
+            <label>Content Type</label>
+            <div class="checkbox-group">
+              <label><input type="checkbox" class="content-type-filter" value="article" checked /> 📄 Articles</label>
+              <label><input type="checkbox" class="content-type-filter" value="video" checked /> 🎥 Videos</label>
+              <label><input type="checkbox" class="content-type-filter" value="product" checked /> 🛍️ Products</label>
+              <label><input type="checkbox" class="content-type-filter" value="social" checked /> 💬 Social</label>
+              <label><input type="checkbox" class="content-type-filter" value="documentation" checked /> 📚 Docs</label>
+              <label><input type="checkbox" class="content-type-filter" value="other" checked /> 🌐 Other</label>
+            </div>
+          </div>
+          <div class="filter-group">
+            <label>Domain</label>
+            <input type="text" id="domain-filter" placeholder="e.g., youtube.com, github.com" />
+          </div>
+          <div class="filter-group">
+            <label>Date Range</label>
+            <div class="date-range">
+              <input type="date" id="filter-start-date" />
+              <span>to</span>
+              <input type="date" id="filter-end-date" />
+            </div>
+          </div>
+          <div class="filter-actions">
+            <button id="apply-filters-btn" class="btn-primary">Apply Filters</button>
+            <button id="reset-filters-btn" class="btn-secondary">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recommendations section -->
+      <div id="recommendations-section" class="recommendations-section" style="display: none;">
+        <div class="recommendations-header">
+          <h3>💡 Related Seeds</h3>
+          <button id="close-recommendations" class="close-recommendations-btn">✕</button>
+        </div>
+        <div id="recommendations-list" class="recommendations-list">
+          <!-- Recommendations will be inserted here -->
+        </div>
+      </div>
+
+      <!-- Seeds list -->
+      <div id="seeds-list">
+        <p class="loading-text">Loading your seeds...</p>
+      </div>
+    </div>
+
+    <!-- Chat Tab -->
+    <div id="chat-tab" class="tab-content">
+      <div class="chat-container">
+        <!-- Chat messages -->
+        <div id="chat-messages" class="chat-messages">
+          <div class="chat-welcome">
+            <div class="chat-welcome-icon">💬</div>
+            <h3>Chat with Your Memory</h3>
+            <p>Ask questions about your browsing history and I'll help you find what you're looking for.</p>
+            <div class="chat-suggestions">
+              <button class="suggestion-chip" data-query="Show me articles I read yesterday">📅 Yesterday's articles</button>
+              <button class="suggestion-chip" data-query="Find that video about watermelons">🎥 Find videos</button>
+              <button class="suggestion-chip" data-query="What did I browse this morning?">🌅 This morning</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chat input -->
+        <div class="chat-input-container">
+          <input 
+            type="text" 
+            id="chat-input" 
+            placeholder="Ask about your browsing history..." 
+            autocomplete="off"
+          />
+          <button id="chat-send-btn" class="chat-send-btn" title="Send message">
+            <span>➤</span>
+          </button>
+        </div>
+
+        <!-- Loading indicator -->
+        <div id="chat-loading" class="chat-loading" style="display: none;">
+          <div class="spinner"></div>
+          <span>Thinking...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Discover Tab -->
+    <div id="discover-tab" class="tab-content">
+      <div class="discover-container">
+        <div class="discover-header">
+          <h3>✨ Discover Your Patterns</h3>
+          <p>Insights and recommendations based on your browsing habits</p>
+        </div>
+
+        <!-- Proactive Recommendations -->
+        <div id="proactive-recommendations" class="proactive-recommendations">
+          <div class="loading-text">Loading recommendations...</div>
+        </div>
+
+        <!-- Search Suggestions -->
+        <div class="search-suggestions-section">
+          <h4>💡 Suggested Searches</h4>
+          <div id="search-suggestions" class="search-suggestions-list">
+            <div class="loading-text">Generating suggestions...</div>
+          </div>
+        </div>
+
+        <!-- Browsing Patterns -->
+        <div class="patterns-section">
+          <h4>📊 Your Browsing Patterns</h4>
+          <div id="browsing-patterns" class="patterns-list">
+            <div class="loading-text">Analyzing patterns...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sync Status Bar -->
+    <div id="sync-status-bar" class="sync-status-bar" style="display: none;">
+      <div class="sync-status-content">
+        <span id="sync-status-icon" class="sync-status-icon">🔄</span>
+        <span id="sync-status-text" class="sync-status-text">Syncing...</span>
+        <span id="sync-queue-count" class="sync-queue-count"></span>
+      </div>
+      <button id="retry-sync-btn" class="retry-sync-btn" style="display: none;" title="Retry failed syncs">
+        <span>🔄</span> Retry
+      </button>
+    </div>
+
+    <!-- Quick actions -->
+    <div class="quick-actions">
+      <button class="action-btn" id="export-seeds" title="Export seeds (Ctrl+E)" aria-label="Export seeds">
+        <span>📥</span> Export
+      </button>
+      <button class="action-btn" id="import-seeds" title="Import seeds (Ctrl+I)" aria-label="Import seeds">
+        <span>📤</span> Import
+      </button>
+      <button class="action-btn" id="sync-blockchain" title="Sync with blockchain (Ctrl+S)" aria-label="Sync with blockchain">
+        <span>🔄</span> Sync
+      </button>
+      <button class="action-btn" id="clear-all" title="Clear all seeds" aria-label="Clear all seeds">
+        <span>🗑️</span> Clear
+      </button>
+      <button class="action-btn" id="shortcuts-help" title="Keyboard shortcuts (Ctrl+/)" aria-label="Show keyboard shortcuts">
+        <span>⌨️</span> Shortcuts
+      </button>
+    </div>
+    <!-- Export/Import Modal -->
+    <div id="export-import-modal" class="modal" style="display:none;">
+      <div class="modal-overlay"></div>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h4 id="export-import-title">Export Data</h4>
+          <button class="modal-close" id="close-export-import-modal">✕</button>
+        </div>
+        <div class="modal-body">
+          <!-- Export Options -->
+          <div id="export-options" style="display:none;">
+            <div class="export-stats" id="export-stats">
+              <p>Loading statistics...</p>
+            </div>
+            
+            <div class="form-group">
+              <label>📅 Date Range (Optional)</label>
+              <div class="date-range">
+                <input type="date" id="export-start-date" placeholder="Start date" />
+                <span>to</span>
+                <input type="date" id="export-end-date" placeholder="End date" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>🌐 Domains (Optional)</label>
+              <input type="text" id="export-domains" placeholder="e.g., youtube.com, github.com (comma-separated)" />
+            </div>
+
+            <div class="form-group">
+              <label>📊 Content Types (Optional)</label>
+              <div class="checkbox-group">
+                <label><input type="checkbox" value="article" checked /> Articles</label>
+                <label><input type="checkbox" value="video" checked /> Videos</label>
+                <label><input type="checkbox" value="product" checked /> Products</label>
+                <label><input type="checkbox" value="social" checked /> Social</label>
+                <label><input type="checkbox" value="other" checked /> Other</label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>📦 Include</label>
+              <div class="checkbox-group">
+                <label><input type="checkbox" id="include-screenshots" checked /> Screenshots</label>
+                <label><input type="checkbox" id="include-embeddings" checked /> Embeddings</label>
+                <label><input type="checkbox" id="include-vector-index" checked /> Vector Index</label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>🔢 Limit (Optional)</label>
+              <input type="number" id="export-limit" placeholder="Leave empty for all seeds" min="1" />
+            </div>
+
+            <div id="export-progress" class="progress-container" style="display:none;">
+              <div class="progress-bar">
+                <div class="progress-fill" id="export-progress-fill"></div>
+              </div>
+              <p id="export-progress-text">Preparing export...</p>
+            </div>
+          </div>
+
+          <!-- Import Options -->
+          <div id="import-options" style="display:none;">
+            <div class="form-group">
+              <label>📁 Select Backup File</label>
+              <input type="file" id="import-file" accept=".zip" />
+              <p class="help-text">Select a previously exported ZIP file</p>
+            </div>
+
+            <div class="form-group">
+              <label>⚙️ Import Options</label>
+              <div class="checkbox-group">
+                <label><input type="checkbox" id="skip-duplicates" checked /> Skip duplicate seeds</label>
+                <label><input type="checkbox" id="import-screenshots" checked /> Import screenshots</label>
+                <label><input type="checkbox" id="import-embeddings" checked /> Import embeddings</label>
+                <label><input type="checkbox" id="import-vector-index" checked /> Import vector index</label>
+              </div>
+            </div>
+
+            <div id="import-progress" class="progress-container" style="display:none;">
+              <div class="progress-bar">
+                <div class="progress-fill" id="import-progress-fill"></div>
+              </div>
+              <p id="import-progress-text">Importing data...</p>
+            </div>
+
+            <div id="import-results" class="import-results" style="display:none;">
+              <h4>✅ Import Complete</h4>
+              <div class="results-grid">
+                <div class="result-item">
+                  <span class="result-label">Imported:</span>
+                  <span class="result-value" id="result-imported">0</span>
+                </div>
+                <div class="result-item">
+                  <span class="result-label">Skipped:</span>
+                  <span class="result-value" id="result-skipped">0</span>
+                </div>
+                <div class="result-item">
+                  <span class="result-label">Screenshots:</span>
+                  <span class="result-value" id="result-screenshots">0</span>
+                </div>
+                <div class="result-item">
+                  <span class="result-label">Embeddings:</span>
+                  <span class="result-value" id="result-embeddings">0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" id="cancel-export-import">Cancel</button>
+          <button class="btn-primary" id="confirm-export" style="display:none;">📥 Export</button>
+          <button class="btn-primary" id="confirm-import" style="display:none;">📤 Import</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Universal AI Modal -->
+    <div id="ai-modal" class="modal" style="display:none;">
+      <div class="modal-overlay"></div>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h4 id="modal-title">AI Processing</h4>
+          <button class="modal-close" id="close-ai-modal">✕</button>
+        </div>
+        <div class="modal-body">
+          <div id="ai-result"></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" id="copy-result">📋 Copy</button>
+          <button class="btn-primary" id="close-modal-btn">Done</button>
+        </div>
+      </div>
+    </div>
+    <!-- Wallet section -->
+    <div class="wallet-section">
+      <div class="wallet-status" id="wallet-status">
+        <div class="wallet-icon">🦊</div>
+        <div class="wallet-info">
+          <div class="wallet-label">Wallet Status</div>
+          <div class="wallet-address" id="wallet-address">Not Connected</div>
+        </div>
+        <button class="wallet-btn" id="connect-wallet">Connect</button>
+      </div>
+      <button class="settings-btn" id="settings-btn">
+        <span>⚙️</span> Settings
+      </button>
+      <button class="settings-btn" id="blockchain-settings-btn" style="margin-top:0.5rem;">
+        <span>⛓️</span> Blockchain Settings
+      </button>
+    </div>
+
+    <!-- MetaMask Tutorial Modal -->
+    <div id="metamask-modal" class="modal" style="display:none;">
+      <div class="modal-overlay"></div>
+      <div class="modal-content tutorial-modal">
+        <div class="modal-header">
+          <h3>🦊 MetaMask Setup</h3>
+          <button class="modal-close" id="close-metamask-tutorial">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="tutorial-content">
+            <div class="tutorial-step">
+              <div class="step-number">1</div>
+              <div class="step-content">
+                <h4>Install MetaMask</h4>
+                <p>Install MetaMask wallet extension to connect to blockchain</p>
+                <a href="https://metamask.io/download/" target="_blank" class="tutorial-btn">
+                  Install MetaMask
+                </a>
+              </div>
+            </div>
+            <div class="tutorial-step">
+              <div class="step-number">2</div>
+              <div class="step-content">
+                <h4>Create Wallet</h4>
+                <p>After installation, create or import a wallet</p>
+              </div>
+            </div>
+            <div class="tutorial-step">
+              <div class="step-number">3</div>
+              <div class="step-content">
+                <h4>Connect to Hardhat Network</h4>
+                <ul class="setup-steps">
+                  <li><strong>Network Name:</strong> Hardhat Local</li>
+                  <li><strong>RPC URL:</strong> http://127.0.0.1:8545</li>
+                  <li><strong>Chain ID:</strong> 31337</li>
+                  <li><strong>Currency Symbol:</strong> ETH</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast notifications -->
+    <div id="toast-container"></div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

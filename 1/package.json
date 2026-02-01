@@ -1,0 +1,28 @@
+{
+  "name": "odlagna-hardhat",
+  "version": "0.1.0",
+  "description": "Hardhat project for Od Lagna smart contract (local development)",
+  "private": true,
+  "scripts": {
+    "node": "npx hardhat node",
+    "compile": "npx hardhat compile",
+    "deploy:local": "npx hardhat run --network localhost scripts/deploy.ts",
+    "postinstall": "copy .\\node_modules\\web3\\dist\\web3.min.js ..\\extension\\web3.min.js",
+    "copy-web3": "copy .\\node_modules\\web3\\dist\\web3.min.js ..\\extension\\web3.min.js"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+    "@openzeppelin/contracts": "^4.9.3",
+    "@types/chai": "^4.3.20",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^20.8.0",
+    "chai": "^4.3.10",
+    "ethers": "^6.8.0",
+    "hardhat": "^2.18.0",
+    "ts-node": "^10.9.1",
+    "typescript": "~5.2.2"
+  },
+  "dependencies": {
+    "web3": "^4.16.0"
+  }
+}

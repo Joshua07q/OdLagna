@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "Od Lagna",
+  "description": "AI stats web memory: automatically remember and suggest actions based on your browsing, powered by blockchain.",
+  "version": "0.1.0",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "history",
+    "scripting",
+    "tabs",
+    "webNavigation",
+    "identity",
+    "identity.email"
+  ],
+  "host_permissions": [
+    "*://*.googleapis.com/*",
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "options_page": "options.html",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": [
+        "ethers.min.js",
+        "content.js",
+        "activity-monitor.js"
+      ]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["blockchain-service.js", "web3.min.js", "ethers.min.js", "injected.js"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

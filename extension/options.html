@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Od Lagna Settings</title>
+  <script src="web3.min.js"></script>
+  <script src="blockchain-service.cjs"></script>
+  <style>
+    /* Global Resets & Base Styling */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-color: #0d0c1d;
+      --bg-gradient: radial-gradient(circle at top left, #1a0f3d 0%, #0d0c1d 70%);
+      --card-bg: rgba(25, 20, 40, 0.6); /* Slightly transparent for depth */
+      --card-border: 1px solid rgba(100, 50, 200, 0.15);
+      --text-light: #e0e0e0;
+      --text-muted: #a0a0b0;
+      --text-accent: #b886ff; /* A rich purple for highlights */
+      --primary-gradient: linear-gradient(135deg, #7b42f6 0%, #b886ff 100%);
+      --button-hover-shadow: 0 0 15px rgba(184, 134, 255, 0.6);
+      --input-border: #4a3e75;
+      --input-focus-glow: 0 0 8px rgba(184, 134, 255, 0.7);
+      --toggle-bg-off: #3a3a5a;
+      --toggle-bg-on: #b886ff;
+      --toggle-handle: #ffffff;
+      --link-color: #b886ff;
+      --font-family: 'Inter', sans-serif; /* Using a modern sans-serif */
+      --border-radius-lg: 12px;
+      --border-radius-md: 8px;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background: var(--bg-gradient);
+      color: var(--text-light);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2.5rem 1.5rem;
+      line-height: 1.6;
+      background-attachment: fixed; /* Keep gradient fixed */
+    }
+
+    h2 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--text-light);
+      margin-bottom: 2rem;
+      text-shadow: 0 0 10px rgba(184, 134, 255, 0.3);
+      letter-spacing: 0.05em;
+    }
+
+    /* Main Container for sections */
+    .settings-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      max-width: 1200px;
+      width: 100%;
+    }
+
+    .section {
+      background: var(--card-bg);
+      border: var(--card-border);
+      border-radius: var(--border-radius-lg);
+      padding: 1.8rem 2rem;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(8px); /* Frosted glass effect */
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 180px; /* Ensure cards have some height */
+    }
+
+    .section strong {
+      font-size: 1.15rem;
+      color: var(--text-light);
+      margin-bottom: 0.8rem;
+      display: block;
+    }
+
+    .note {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      margin-top: 0.5rem;
+    }
+
+    .link, a {
+      color: var(--link-color);
+      text-decoration: none;
+      transition: color 0.3s ease, text-shadow 0.3s ease;
+    }
+
+    .link:hover, a:hover {
+      color: var(--text-light);
+      text-shadow: 0 0 8px var(--link-color);
+      cursor: pointer;
+    }
+
+    /* Back to Popup Button */
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 1rem;
+      background: rgba(var(--text-accent), 0.1);
+      border-radius: var(--border-radius-md);
+      color: var(--text-accent);
+      font-weight: 600;
+      transition: background 0.3s ease, transform 0.2s ease;
+      margin-bottom: 1.5rem;
+      font-size: 0.95rem;
+    }
+
+    .back-link:hover {
+      background: rgba(var(--text-accent), 0.2);
+      transform: translateX(-5px);
+      color: var(--text-light);
+    }
+
+    /* Form Elements */
+    .form-group {
+      margin-top: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 0.6rem;
+      font-weight: 500;
+      color: var(--text-light);
+    }
+
+    input[type='text'], input[type='password'] {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      border: 1px solid var(--input-border);
+      border-radius: var(--border-radius-md);
+      background: rgba(var(--bg-color), 0.6);
+      color: var(--text-light);
+      font-size: 1rem;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    input[type='text']::placeholder, input[type='password']::placeholder {
+      color: var(--text-muted);
+    }
+
+    input[type='text']:focus, input[type='password']:focus {
+      outline: none;
+      border-color: var(--link-color);
+      box-shadow: var(--input-focus-glow);
+    }
+
+    /* Custom Toggle Switches */
+    .toggle-list label {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      margin-bottom: 0.8rem;
+      user-select: none; /* Prevent text selection */
+    }
+
+    .toggle-list input[type="checkbox"] {
+      display: none; /* Hide default checkbox */
+    }
+
+    .toggle-list .slider {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      background-color: var(--toggle-bg-off);
+      border-radius: 24px;
+      margin-right: 12px;
+      transition: background-color 0.3s ease;
+    }
+
+    .toggle-list .slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background-color: var(--toggle-handle);
+      top: 3px;
+      left: 3px;
+      transition: transform 0.3s ease;
+    }
+
+    .toggle-list input[type="checkbox"]:checked + .slider {
+      background-color: var(--toggle-bg-on);
+    }
+
+    .toggle-list input[type="checkbox"]:checked + .slider::before {
+      transform: translateX(20px);
+    }
+    
+    /* Buttons */
+    button {
+      background: var(--primary-gradient);
+      color: var(--text-light);
+      border: none;
+      border-radius: var(--border-radius-md);
+      padding: 0.8rem 1.5rem;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin-top: 1rem;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    button:hover {
+      opacity: 0.9;
+      transform: translateY(-2px);
+      box-shadow: var(--button-hover-shadow);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .primary-btn { /* Specific class for connect wallet, etc. */
+      margin-left: 1rem;
+      white-space: nowrap;
+    }
+
+    /* Blockchain Section */
+    #blockchain-section .blockchain-info {
+      background: rgba(var(--primary-gradient), 0.05);
+      border: 1px solid rgba(184, 134, 255, 0.2);
+      padding: 1rem 1.2rem;
+      border-radius: var(--border-radius-md);
+      margin-top: 0.7rem;
+    }
+
+    .wallet-status strong, .contract-info strong, .storage-stats strong {
+      color: var(--text-light);
+      margin-right: 0.5rem;
+      font-size: 1rem;
+    }
+
+    #wallet-status {
+      color: var(--text-accent);
+      font-weight: 600;
+    }
+
+    #contract-status {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      margin-top: 0.3rem;
+    }
+
+    .blockchain-controls label {
+      display: flex;
+      align-items: center;
+      margin-top: 0.8rem;
+    }
+
+    /* AI Features Configuration */
+    .features-list {
+      background: rgba(var(--primary-gradient), 0.05);
+      border: 1px solid rgba(184, 134, 255, 0.2);
+      padding: 1.2rem;
+      border-radius: var(--border-radius-md);
+      margin-top: 1rem;
+    }
+
+    .features-list h4 {
+      font-size: 1.05rem;
+      color: var(--text-light);
+      margin-bottom: 0.8rem;
+    }
+
+    .api-config {
+      display: flex;
+      flex-wrap: wrap; /* Allow wrapping on smaller screens */
+      align-items: flex-end; /* Align elements at the bottom */
+      gap: 10px;
+      margin-top: 10px;
+    }
+    
+    .api-config label {
+      width: 100%; /* Label takes full width */
+      margin-bottom: 0.5rem;
+    }
+
+    #gemini-api-key {
+      flex-grow: 1; /* Input takes available space */
+      min-width: 200px; /* Ensure input is not too small */
+      margin-top: 0; /* Override default label margin-top */
+    }
+
+    #save-gemini-key {
+      margin-top: 0; /* Align with input */
+      padding: 0.7rem 1.2rem; /* Adjust padding for better fit */
+      font-size: 0.9rem;
+    }
+
+    .features-list ul {
+      list-style: none; /* Remove default bullet points */
+      padding-left: 0;
+      margin-top: 0.8rem;
+    }
+
+    .features-list ul li {
+      position: relative;
+      padding-left: 1.5rem;
+      margin-bottom: 0.5rem;
+      color: var(--text-muted);
+    }
+
+    .features-list ul li::before {
+      content: '⚡'; /* Custom icon */
+      position: absolute;
+      left: 0;
+      color: var(--text-accent);
+    }
+    
+    /* Reset Onboarding */
+    #reset-onboarding {
+      margin-right: 1rem;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+      h2 {
+        font-size: 2rem;
+        margin-bottom: 1.5rem;
+      }
+      .settings-container {
+        grid-template-columns: 1fr;
+        padding: 0 1rem;
+      }
+      .section {
+        padding: 1.5rem;
+      }
+      .api-config {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      #save-gemini-key {
+        width: 100%; /* Full width button on small screens */
+      }
+    }
+  </style>
+  <!-- Google Fonts for Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="back-link" onclick="window.open('popup.html')">
+    &#x2190; Back to Popup
+  </div>
+
+  <h2>Od Lagna: Settings</h2>
+  <div class="note" style="margin-bottom: 2rem; text-align: center; max-width: 600px;">
+    Configure your AI, memory, blockchain, and privacy preferences.
+  </div>
+
+  <div class="settings-container">
+    <form id="toggles-form" class="section">
+      <div>
+        <strong>Enable AI Features</strong>
+        <div class="toggle-list">
+          <label>
+            <input type="checkbox" id="summarizer-toggle" checked />
+            <span class="slider"></span> Summarizer
+          </label>
+          <label>
+            <input type="checkbox" id="translator-toggle" checked />
+            <span class="slider"></span> Translator
+          </label>
+          <label>
+            <input type="checkbox" id="rewriter-toggle" checked />
+            <span class="slider"></span> Rewriter
+          </label>
+          <label>
+            <input type="checkbox" id="proofreader-toggle" checked />
+            <span class="slider"></span> Proofreader
+          </label>
+          <label>
+            <input type="checkbox" id="prompt-toggle" checked />
+            <span class="slider"></span> Prompt
+          </label>
+          <label>
+            <input type="checkbox" id="writer-toggle" checked />
+            <span class="slider"></span> Writer
+          </label>
+        </div>
+        <div class="form-group">
+          <label for="preferred-lang">Preferred Language for Translate</label>
+          <input type="text" id="preferred-lang" placeholder="e.g. es, fr, zh" />
+        </div>
+      </div>
+      <button type="submit">Save Preferences</button>
+    </form>
+
+    <div class="section" id="blockchain-section">
+      <div>
+        <strong>Blockchain Storage</strong>
+        <div class="blockchain-info">
+          <div class="wallet-status">
+            <strong>Wallet Status:</strong> <span id="wallet-status">Not Connected</span>
+            <button id="connect-wallet" class="primary-btn">Connect Wallet</button>
+          </div>
+          <div class="contract-info" style="margin-top: 15px;">
+            <strong>Smart Contract:</strong>
+            <div id="contract-status">Not connected to OdLagnaSeedStorage contract</div>
+          </div>
+          <div class="storage-stats" style="margin-top: 15px;">
+            <strong>Your Seeds:</strong> <span id="seed-count">0</span> stored on blockchain
+          </div>
+          <div class="blockchain-controls" style="margin-top: 15px;">
+            <label>
+              <input type="checkbox" id="blockchain-sync" />
+              <span class="slider"></span> Automatically sync new seeds to blockchain
+            </label>
+            <label>
+              <input type="checkbox" id="private-seeds" />
+              <span class="slider"></span> Make new seeds private by default
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div>
+        <strong>AI Features Configuration</strong>
+        <div class="features-list">
+          <h4>Gemini AI Integration</h4>
+          <div class="api-config">
+            <label for="gemini-api-key">Gemini API Key</label>
+            <input type="password" id="gemini-api-key" placeholder="Enter your Gemini API key" />
+            <button id="save-gemini-key">Save Key</button>
+            <div class="note">
+              Your API key is stored securely in your browser's local storage.
+            </div>
+          </div>
+          <h4 style="margin-top: 15px;">Available Features:</h4>
+          <ul>
+            <li>Gemini-powered Smart Analysis</li>
+            <li>AI Research Suggestions</li>
+            <li>Content Understanding</li>
+            <li>Pattern Recognition</li>
+            <li>Topic Detection</li>
+          </ul>
+          <div class="note">
+            Features use a combination of Gemini AI and local processing for optimal performance.
+          </div>
+        </div>
+        <div style="margin-top: 15px;">
+          <label>
+            <input type="checkbox" id="enable-browser-translate" checked />
+            <span class="slider"></span> Enable browser translation features
+          </label>
+          <label>
+            <input type="checkbox" id="enable-suggestions" checked />
+            <span class="slider"></span> Enable research suggestions
+          </label>
+          <label>
+            <input type="checkbox" id="enable-analysis" checked />
+            <span class="slider"></span> Enable content analysis
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div>
+        <strong>Reset Onboarding Tour</strong>
+        <p class="note" style="margin-bottom: 1rem;">
+          (See introduction/tutorial at next popup launch.)
+        </p>
+      </div>
+      <button id="reset-onboarding">Reset Onboarding</button>
+    </div>
+
+    <div class="section">
+      <div>
+        <strong>About</strong>
+        <div class="note">
+          This extension uses Google Cloud APIs for AI features. Blockchain support is optional and private; connect your own wallet for full ownership.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>
